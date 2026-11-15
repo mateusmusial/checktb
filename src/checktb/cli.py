@@ -1,0 +1,133 @@
+import argparse
+import sys
+
+from sqlalchemy.exc import NoSuchTableError, SQLAlchemyError
+
+from .config import CONFIG_FILE, load_config, save_config
+from .db import (
+    get_engine,
+    get_table,
+    normalize_conn_string,
+    profile_table,
+    verify_connection,
+)
+from .logic import parse_table_name
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="checktb",
+        description=(
+            "A lightweight data profiling tool that scans your database tables and surfaces "
+            "quality stats — nulls, duplicates, distributions, and patterns — in seconds."
+        ),
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    p_connect = subparsers.add_parser(
+        "connect",
+        help="Test and save a database connection",
+        description=(
+            "Test a connection to a database and, if it succeeds, save the "
+            "connection string to the config file. "
+            "Examples: sqlite:///file.db, postgresql://user:pass@host/db"
+        ),
+    )
+    p_connect.add_argument("connection_string", help="SQLAlchemy connection string")
+    p_connect.set_defaults(func=cmd_connect)
+
+    p_check = subparsers.add_parser(
+        "check",
+        help="Profile a table",
+        description=(
+            "Connect using the saved configuration and show a profile of each "
+            "column: type, row count, nulls, distinct values and most frequent values."
+        ),
+    )
+    p_check.add_argument("table", help="Table to profile, in the format [schema.]table")
+    p_check.set_defaults(func=cmd_check)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+def cmd_connect(args):
+    try:
+        conn_string = normalize_conn_string(args.connection_string)
+        engine = get_engine(conn_string)
+        verify_connection(engine)
+    except FileNotFoundError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as e:
+        print(f"Error: could not connect: {e}", file=sys.stderr)
+        return 1
+
+    try:
+        save_config(conn_string)
+    except OSError as e:
+        print(f"Error: could not save config file: {e}", file=sys.stderr)
+        return 1
+
+    print(f"Connection successful! Saved to {CONFIG_FILE}")
+    return 0
+
+
+def cmd_check(args):
+    try:
+        connection_string = load_config()
+    except FileNotFoundError:
+        print(
+            "Error: no connection configured. Run 'checktb connect <connection_string>' first.",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        schema, table = parse_table_name(args.table)
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    try:
+        engine = get_engine(connection_string)
+        table_obj = get_table(engine, table, schema)
+        profiles = profile_table(engine, table_obj)
+    except NoSuchTableError:
+        print(f"Error: table '{args.table}' not found.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as e:
+        print(f"Error: could not read table: {e}", file=sys.stderr)
+        return 1
+
+    print_profile(args.table, profiles)
+    return 0
+
+
+def format_pct(value):
+    return "-" if value is None else f"{value:.1f}%"
+
+
+def print_profile(table_name, profiles):
+    total_rows = profiles[0]["total_rows"] if profiles else 0
+
+    print(f"Table:      {table_name}")
+    print(f"Rows:       {total_rows}")
+    print(f"Columns:    {len(profiles)}")
+
+    for p in profiles:
+        print()
+        print(f"{p['name']} ({p['type']})")
+        print(f"  nulls:    {p['null_count']} ({format_pct(p['null_pct'])})")
+        print(f"  distinct: {p['distinct_count']}")
+
+        if p["top_values"]:
+            print("  top values:")
+            for value, frequency in p["top_values"]:
+                print(f"    {value!s:<20} {frequency}")
+        else:
+            print("  top values: (none)")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

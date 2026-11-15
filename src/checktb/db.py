@@ -1,0 +1,91 @@
+from pathlib import Path
+
+from sqlalchemy import MetaData, Table, create_engine, func, select, text
+from sqlalchemy.engine import make_url
+
+
+def _sqlite_path(url):
+    if url.get_backend_name() != "sqlite":
+        return None
+    if not url.database or url.database == ":memory:":
+        return None
+    return Path(url.database)
+
+
+def normalize_conn_string(conn_string):
+    url = make_url(conn_string)
+    path = _sqlite_path(url)
+    if path is not None:
+        url = url.set(database=str(path.resolve()))
+    return url.render_as_string(hide_password=False)
+
+
+def get_engine(conn_string):
+    path = _sqlite_path(make_url(conn_string))
+    if path is not None and not path.exists():
+        raise FileNotFoundError(f"SQLite database files not found: {path}")
+    engine = create_engine(conn_string)
+    return engine
+
+
+def verify_connection(engine):
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+
+
+def get_table(engine, table, schema=None):
+    table = Table(table, MetaData(), autoload_with=engine, schema=schema)
+    return table
+
+
+def get_column_stats(engine, table_obj, column_name):
+    col = table_obj.c[column_name]
+
+    total = func.count()
+    null_count = total - func.count(col)
+
+    stmt = select(
+        total.label("total_rows"),
+        null_count.label("null_count"),
+        (100.0 * null_count / func.nullif(total, 0)).label("null_pct"),
+        func.count(col.distinct()).label("distinct_count"),
+    ).select_from(table_obj)
+
+    with engine.connect() as conn:
+        row = conn.execute(stmt).one()
+
+    return dict(row._mapping)
+
+
+def get_top_values(engine, table_obj, column_name, limit=5):
+    col = table_obj.c[column_name]
+    frequency = func.count().label("frequency")
+
+    stmt = (
+        select(col.label("value"), frequency)
+        .where(col.is_not(None))
+        .group_by(col)
+        .order_by(frequency.desc(), col)
+        .limit(limit)
+    )
+
+    with engine.connect() as conn:
+        rows = conn.execute(stmt).all()
+
+    return [(row.value, row.frequency) for row in rows]
+
+
+def profile_table(engine, table_obj, top=5):
+    profiles = []
+    for col in table_obj.columns:
+        stats = get_column_stats(engine, table_obj, col.name)
+        profiles.append(
+            {
+                "name": col.name,
+                "type": str(col.type),
+                **stats,
+                "top_values": get_top_values(engine, table_obj, col.name, limit=top),
+            }
+        )
+
+    return profiles
