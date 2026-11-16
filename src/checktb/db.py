@@ -89,3 +89,7 @@ def profile_table(engine, table_obj, top=5):
         )
 
     return profiles
+
+
+def mask_conn_string(conn_string):
+    return make_url(conn_string).render_as_string(hide_password=True)
