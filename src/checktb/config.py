@@ -14,3 +14,7 @@ def save_config(conn_string):
 def load_config():
     file_content = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     return file_content["connection_string"]
+
+
+def delete_config():
+    CONFIG_FILE.unlink()
