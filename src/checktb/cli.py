@@ -3,7 +3,7 @@ import sys
 
 from sqlalchemy.exc import NoSuchTableError, SQLAlchemyError
 
-from .config import CONFIG_FILE, load_config, save_config
+from .config import CONFIG_FILE, delete_config, load_config, save_config
 from .db import (
     get_engine,
     get_table,
@@ -58,6 +58,16 @@ def main(argv=None):
         ),
     )
     p_status.set_defaults(func=cmd_status)
+
+    p_disconnect = subparsers.add_parser(
+        "disconnect",
+        help="Remove the saved connection",
+        description=(
+            "Remove the saved connection by deleting the config file. "
+            "If no connection is saved, there is nothing to do and it exits with 0."
+        ),
+    )
+    p_disconnect.set_defaults(func=cmd_disconnect)
 
     args = parser.parse_args(argv)
     return args.func(args)
@@ -140,6 +150,20 @@ def cmd_status(args):
         return 1
 
     print("Status: OK")
+    return 0
+
+
+def cmd_disconnect(args):
+    try:
+        delete_config()
+    except FileNotFoundError:
+        print("No connection configured. Nothing to do.")
+        return 0
+    except OSError as e:
+        print(f"Error: could not remove config file: {e}", file=sys.stderr)
+        return 1
+
+    print(f"Disconnected. Remove {CONFIG_FILE}")
     return 0
 
 
