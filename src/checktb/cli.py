@@ -136,6 +136,7 @@ def cmd_status(args):
         )
         return 1
 
+    # TODO: invalid URL in config raise sqlalchemy Argument Error here (outside any try)
     print(f"Connection:     {mask_conn_string(conn_string)}")
     print(f"Config file:    {CONFIG_FILE}")
 

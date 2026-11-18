@@ -39,6 +39,7 @@ def get_table(engine, table, schema=None):
 
 
 def get_column_stats(engine, table_obj, column_name):
+    # TODO: types like PostgreSQL json don't support COUNT(DISTINCT)
     col = table_obj.c[column_name]
 
     total = func.count()
@@ -58,6 +59,7 @@ def get_column_stats(engine, table_obj, column_name):
 
 
 def get_top_values(engine, table_obj, column_name, limit=5):
+    # TODO: types like PostgreSQL json don't support GROUP BY
     col = table_obj.c[column_name]
     frequency = func.count().label("frequency")
 
@@ -76,6 +78,7 @@ def get_top_values(engine, table_obj, column_name, limit=5):
 
 
 def profile_table(engine, table_obj, top=5):
+    # PERF: one stats query per column; could be a single SELECT with all columns
     profiles = []
     for col in table_obj.columns:
         stats = get_column_stats(engine, table_obj, col.name)
