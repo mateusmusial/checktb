@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `status` command: shows the saved connection with the password masked and tests it.
+- `disconnect` command: removes the saved connection.
+
 ## [0.1.0] - 2026-11-15
 
 ### Added

@@ -3,10 +3,11 @@ import sys
 
 from sqlalchemy.exc import NoSuchTableError, SQLAlchemyError
 
-from .config import CONFIG_FILE, load_config, save_config
+from .config import CONFIG_FILE, delete_config, load_config, save_config
 from .db import (
     get_engine,
     get_table,
+    mask_conn_string,
     normalize_conn_string,
     profile_table,
     verify_connection,
@@ -46,6 +47,27 @@ def main(argv=None):
     )
     p_check.add_argument("table", help="Table to profile, in the format [schema.]table")
     p_check.set_defaults(func=cmd_check)
+
+    p_status = subparsers.add_parser(
+        "status",
+        help="Show the saved connection and test it",
+        description=(
+            "Show the saved connection string (with the password masked) and the "
+            "path of the config file, then test the connection. "
+            "Exits with 0 if the connection works and 1 otherwise."
+        ),
+    )
+    p_status.set_defaults(func=cmd_status)
+
+    p_disconnect = subparsers.add_parser(
+        "disconnect",
+        help="Remove the saved connection",
+        description=(
+            "Remove the saved connection by deleting the config file. "
+            "If no connection is saved, there is nothing to do and it exits with 0."
+        ),
+    )
+    p_disconnect.set_defaults(func=cmd_disconnect)
 
     args = parser.parse_args(argv)
     return args.func(args)
@@ -101,6 +123,48 @@ def cmd_check(args):
         return 1
 
     print_profile(args.table, profiles)
+    return 0
+
+
+def cmd_status(args):
+    try:
+        conn_string = load_config()
+    except FileNotFoundError:
+        print(
+            "No connection configured. Run 'checktb connect <connection_string>' frist.",
+            file=sys.stderr,
+        )
+        return 1
+
+    # TODO: invalid URL in config raise sqlalchemy Argument Error here (outside any try)
+    print(f"Connection:     {mask_conn_string(conn_string)}")
+    print(f"Config file:    {CONFIG_FILE}")
+
+    try:
+        engine = get_engine(conn_string)
+        verify_connection(engine)
+    except FileNotFoundError as e:
+        print(f"Status: FAILED ({e})")
+        return 1
+    except SQLAlchemyError as e:
+        print(f"Status FAILED ({e})")
+        return 1
+
+    print("Status: OK")
+    return 0
+
+
+def cmd_disconnect(args):
+    try:
+        delete_config()
+    except FileNotFoundError:
+        print("No connection configured. Nothing to do.")
+        return 0
+    except OSError as e:
+        print(f"Error: could not remove config file: {e}", file=sys.stderr)
+        return 1
+
+    print(f"Disconnected. Remove {CONFIG_FILE}")
     return 0
 
 
