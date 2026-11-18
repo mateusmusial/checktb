@@ -136,7 +136,7 @@ def cmd_status(args):
         )
         return 1
 
-    # TODO: invalid URL in config raise sqlalchemy Argument Error here (outside any try)
+    # TODO: invalid URL in config raise sqlalchemy ArgumentError here (outside any try)
     print(f"Connection:     {mask_conn_string(conn_string)}")
     print(f"Config file:    {CONFIG_FILE}")
 
@@ -172,6 +172,14 @@ def format_pct(value):
     return "-" if value is None else f"{value:.1f}%"
 
 
+def format_number(value):
+    if value is None:
+        return "-"
+    if isinstance(value, int):
+        return str(value)
+    return f"{value:.2f}"
+
+
 def print_profile(table_name, profiles):
     total_rows = profiles[0]["total_rows"] if profiles else 0
 
@@ -184,6 +192,12 @@ def print_profile(table_name, profiles):
         print(f"{p['name']} ({p['type']})")
         print(f"  nulls:    {p['null_count']} ({format_pct(p['null_pct'])})")
         print(f"  distinct: {p['distinct_count']}")
+
+        if p["kind"] == "numeric":
+            s = p["type_stats"]
+            print(f"  min:    {format_number(s['min'])}")
+            print(f"  max:    {format_number(s['max'])}")
+            print(f"  avg:    {format_number(s['avg'])}")
 
         if p["top_values"]:
             print("  top values:")

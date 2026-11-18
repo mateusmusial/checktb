@@ -70,6 +70,20 @@ def get_column_stats(engine, table_obj, column_name):
     return dict(row._mapping)
 
 
+def get_numeric_stats(engine, table_obj, column_name):
+    col = table_obj.c[column_name]
+    query = select(
+        func.min(col).label("min"),
+        func.max(col).label("max"),
+        func.avg(col).label("avg"),
+    )
+
+    with engine.connect() as conn:
+        row = conn.execute(query).one()
+
+    return dict(row._mapping)
+
+
 def get_top_values(engine, table_obj, column_name, limit=5):
     # TODO: types like PostgreSQL json don't support GROUP BY
     col = table_obj.c[column_name]
@@ -94,12 +108,19 @@ def profile_table(engine, table_obj, top=5):
     profiles = []
     for col in table_obj.columns:
         stats = get_column_stats(engine, table_obj, col.name)
+        kind = get_column_kind(col)
+        type_stats = None
+        if kind == "numeric":
+            type_stats = get_numeric_stats(engine, table_obj, col.name)
+
         profiles.append(
             {
                 "name": col.name,
                 "type": str(col.type),
+                "kind": kind,
                 **stats,
                 "top_values": get_top_values(engine, table_obj, col.name, limit=top),
+                "type_stats": type_stats,
             }
         )
 
