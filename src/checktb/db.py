@@ -2,6 +2,7 @@ from pathlib import Path
 
 from sqlalchemy import MetaData, Table, create_engine, func, select, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.sql import sqltypes
 
 
 def _sqlite_path(url):
@@ -36,6 +37,17 @@ def verify_connection(engine):
 def get_table(engine, table, schema=None):
     table = Table(table, MetaData(), autoload_with=engine, schema=schema)
     return table
+
+
+def get_column_kind(column):
+    col_type = column.type
+    if isinstance(col_type, (sqltypes.Integer, sqltypes.Numeric)):
+        return "numeric"
+    if isinstance(col_type, sqltypes.String):
+        return "text"
+    if isinstance(col_type, (sqltypes.Date, sqltypes.DateTime)):
+        return "date"
+    return None
 
 
 def get_column_stats(engine, table_obj, column_name):
