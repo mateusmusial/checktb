@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from sqlalchemy import MetaData, Table, create_engine, func, select, text
+from sqlalchemy import MetaData, Table, case, create_engine, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.sql import sqltypes
 
@@ -70,6 +70,21 @@ def get_column_stats(engine, table_obj, column_name):
     return dict(row._mapping)
 
 
+def get_text_stats(engine, table_obj, column_name):
+    col = table_obj.c[column_name]
+    length = case((func.trim(col) != "", func.length(col)))
+    query = select(
+        func.min(length).label("min_length"),
+        func.max(length).label("max_length"),
+        func.avg(length).label("avg_length"),
+        func.count(case((func.trim(col) == "", 1))).label("blank_count"),
+    )
+    with engine.connect() as conn:
+        row = conn.execute(query).one()
+
+    return dict(row._mapping)
+
+
 def get_numeric_stats(engine, table_obj, column_name):
     col = table_obj.c[column_name]
     query = select(
@@ -112,6 +127,8 @@ def profile_table(engine, table_obj, top=5):
         type_stats = None
         if kind == "numeric":
             type_stats = get_numeric_stats(engine, table_obj, col.name)
+        elif kind == "text":
+            type_stats = get_text_stats(engine, table_obj, col.name)
 
         profiles.append(
             {

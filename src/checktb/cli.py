@@ -180,6 +180,12 @@ def format_number(value):
     return f"{value:.2f}"
 
 
+def format_value(value):
+    if isinstance(value, str) and not value.strip():
+        return repr(value)  # '' or '   ' instead of invisible text
+    return str(value)
+
+
 def print_profile(table_name, profiles):
     total_rows = profiles[0]["total_rows"] if profiles else 0
 
@@ -198,11 +204,17 @@ def print_profile(table_name, profiles):
             print(f"  min:    {format_number(s['min'])}")
             print(f"  max:    {format_number(s['max'])}")
             print(f"  avg:    {format_number(s['avg'])}")
+        elif p["kind"] == "text":
+            s = p["type_stats"]
+            print(f"  min len:  {format_number(s['min_length'])}")
+            print(f"  max len:  {format_number(s['max_length'])}")
+            print(f"  avg len:  {format_number(s['avg_length'])}")
+            print(f"  blank:    {s['blank_count']}")
 
         if p["top_values"]:
             print("  top values:")
             for value, frequency in p["top_values"]:
-                print(f"    {value!s:<20} {frequency}")
+                print(f"    {format_value(value)!s:<20} {frequency}")
         else:
             print("  top values: (none)")
 
