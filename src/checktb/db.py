@@ -99,6 +99,26 @@ def get_numeric_stats(engine, table_obj, column_name):
     return dict(row._mapping)
 
 
+def get_date_stats(engine, table_obj, column_name):
+    col = table_obj.c[column_name]
+    query = select(
+        func.min(col).label("min"),
+        func.max(col).label("max"),
+        func.count(case((col > func.current_date(), 1))).label("future_count"),
+    )
+
+    with engine.connect() as conn:
+        row = conn.execute(query).one()
+
+    stats = dict(row._mapping)
+    if stats["min"] is not None:
+        stats["span_days"] = (stats["max"] - stats["min"]).days
+    else:
+        stats["span_days"] = None
+
+    return stats
+
+
 def get_top_values(engine, table_obj, column_name, limit=5):
     # TODO: types like PostgreSQL json don't support GROUP BY
     col = table_obj.c[column_name]
@@ -129,6 +149,8 @@ def profile_table(engine, table_obj, top=5):
             type_stats = get_numeric_stats(engine, table_obj, col.name)
         elif kind == "text":
             type_stats = get_text_stats(engine, table_obj, col.name)
+        elif kind == "date":
+            type_stats = get_date_stats(engine, table_obj, col.name)
 
         profiles.append(
             {

@@ -181,6 +181,8 @@ def format_number(value):
 
 
 def format_value(value):
+    if value is None:
+        return "-"
     if isinstance(value, str) and not value.strip():
         return repr(value)  # '' or '   ' instead of invisible text
     return str(value)
@@ -210,6 +212,12 @@ def print_profile(table_name, profiles):
             print(f"  max len:  {format_number(s['max_length'])}")
             print(f"  avg len:  {format_number(s['avg_length'])}")
             print(f"  blank:    {s['blank_count']}")
+        elif p["kind"] == "date":
+            s = p["type_stats"]
+            print(f"  min:      {format_value(s['min'])}")
+            print(f"  max:      {format_value(s['max'])}")
+            print(f"  span:     {format_value(s['span_days'])} days")
+            print(f"  future:   {s['future_count']}")
 
         if p["top_values"]:
             print("  top values:")
