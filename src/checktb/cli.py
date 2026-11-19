@@ -188,6 +188,41 @@ def format_value(value):
     return str(value)
 
 
+def format_days(value):
+    return "-" if value is None else f"{value} days"
+
+
+TYPE_STATS_LAYOUT = {
+    "numeric": [
+        ("min:", "min", format_number),
+        ("max:", "max", format_number),
+        ("avg:", "avg", format_number),
+    ],
+    "text": [
+        ("min len:", "min_length", format_number),
+        ("max len:", "max_length", format_number),
+        ("avg len:", "avg_length", format_number),
+        ("blank:", "blank_count", format_number),
+    ],
+    "date": [
+        ("min:", "min", format_value),
+        ("max:", "max", format_value),
+        ("span:", "span_days", format_days),
+        ("future:", "future_count", format_value),
+    ],
+}
+
+
+def print_type_stats(col_profile):
+    type_stats = col_profile["type_stats"]
+    layout = TYPE_STATS_LAYOUT.get(col_profile["kind"])
+    if type_stats is None or layout is None:
+        return
+
+    for label, key, formatter in layout:
+        print(f"  {label:<10}{formatter(type_stats[key])}")
+
+
 def print_profile(table_name, profiles):
     total_rows = profiles[0]["total_rows"] if profiles else 0
 
@@ -201,23 +236,7 @@ def print_profile(table_name, profiles):
         print(f"  nulls:    {p['null_count']} ({format_pct(p['null_pct'])})")
         print(f"  distinct: {p['distinct_count']}")
 
-        if p["kind"] == "numeric":
-            s = p["type_stats"]
-            print(f"  min:    {format_number(s['min'])}")
-            print(f"  max:    {format_number(s['max'])}")
-            print(f"  avg:    {format_number(s['avg'])}")
-        elif p["kind"] == "text":
-            s = p["type_stats"]
-            print(f"  min len:  {format_number(s['min_length'])}")
-            print(f"  max len:  {format_number(s['max_length'])}")
-            print(f"  avg len:  {format_number(s['avg_length'])}")
-            print(f"  blank:    {s['blank_count']}")
-        elif p["kind"] == "date":
-            s = p["type_stats"]
-            print(f"  min:      {format_value(s['min'])}")
-            print(f"  max:      {format_value(s['max'])}")
-            print(f"  span:     {format_value(s['span_days'])} days")
-            print(f"  future:   {s['future_count']}")
+        print_type_stats(p)
 
         if p["top_values"]:
             print("  top values:")

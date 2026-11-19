@@ -119,6 +119,20 @@ def get_date_stats(engine, table_obj, column_name):
     return stats
 
 
+TYPE_STATS_FUNC = {
+    "numeric": get_numeric_stats,
+    "text": get_text_stats,
+    "date": get_date_stats,
+}
+
+
+def get_type_stats(engine, table_obj, column_name, kind):
+    if kind is None:
+        return None
+    stats_func = TYPE_STATS_FUNC[kind]
+    return stats_func(engine, table_obj, column_name)
+
+
 def get_top_values(engine, table_obj, column_name, limit=5):
     # TODO: types like PostgreSQL json don't support GROUP BY
     col = table_obj.c[column_name]
@@ -144,13 +158,6 @@ def profile_table(engine, table_obj, top=5):
     for col in table_obj.columns:
         stats = get_column_stats(engine, table_obj, col.name)
         kind = get_column_kind(col)
-        type_stats = None
-        if kind == "numeric":
-            type_stats = get_numeric_stats(engine, table_obj, col.name)
-        elif kind == "text":
-            type_stats = get_text_stats(engine, table_obj, col.name)
-        elif kind == "date":
-            type_stats = get_date_stats(engine, table_obj, col.name)
 
         profiles.append(
             {
@@ -159,7 +166,7 @@ def profile_table(engine, table_obj, top=5):
                 "kind": kind,
                 **stats,
                 "top_values": get_top_values(engine, table_obj, col.name, limit=top),
-                "type_stats": type_stats,
+                "type_stats": get_type_stats(engine, table_obj, col.name, kind),
             }
         )
 
