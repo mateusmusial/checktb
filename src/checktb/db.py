@@ -4,6 +4,8 @@ from sqlalchemy import MetaData, Table, case, create_engine, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.sql import sqltypes
 
+from .logic import get_column_alerts
+
 
 def _sqlite_path(url):
     if url.get_backend_name() != "sqlite":
@@ -167,6 +169,9 @@ def profile_table(engine, table_obj, top=5):
                 **stats,
                 "top_values": get_top_values(engine, table_obj, col.name, limit=top),
                 "type_stats": get_type_stats(engine, table_obj, col.name, kind),
+                "alerts": get_column_alerts(
+                    stats["total_rows"], stats["null_count"], stats["distinct_count"]
+                ),
             }
         )
 
