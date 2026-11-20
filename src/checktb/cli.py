@@ -248,8 +248,9 @@ def print_profile(table_name, profiles):
     for p in profiles:
         print()
         print(f"{p['name']} ({p['type']})")
-        print(f"  nulls:    {p['null_count']} ({format_pct(p['null_pct'])})")
-        print(f"  distinct: {p['distinct_count']}")
+        print_alerts(p)
+        print(f"  {'nulls:':<10}{p['null_count']} ({format_pct(p['null_pct'])})")
+        print(f"  {'distinct:':<10}{p['distinct_count']}")
 
         print_type_stats(p)
 
