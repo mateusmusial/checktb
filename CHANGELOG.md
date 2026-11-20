@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Type-specific stats in `check`: min/max/avg for numeric columns;
   length stats and blank count for text columns; min/max, span and
   future count for date columns.
+- Column alerts in `check`: all-null, constant and possible-key columns.
 - `status` command: shows the saved connection with the password masked and tests it.
 - `disconnect` command: removes the saved connection.
 
