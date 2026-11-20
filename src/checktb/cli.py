@@ -223,6 +223,21 @@ def print_type_stats(col_profile):
         print(f"  {label:<10}{formatter(type_stats[key])}")
 
 
+ALERT_LABELS = {
+    "all_null": "all null",
+    "constant": "constant",
+    "possible_key": "possible key",
+}
+
+
+def print_alerts(col_profile):
+    alerts: list[str] = col_profile["alerts"]
+    if not alerts:
+        return
+    labels = [ALERT_LABELS.get(code, code) for code in alerts]
+    print(f"  {'alerts:':<10}{', '.join(labels)}")
+
+
 def print_profile(table_name, profiles):
     total_rows = profiles[0]["total_rows"] if profiles else 0
 
