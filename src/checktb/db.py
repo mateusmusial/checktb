@@ -33,6 +33,7 @@ def split_password(conn_string):
 
 def with_password(conn_string, password):
     """Return conn_string with password injected; unchanged if password is None."""
+    # TODO: password is silently dropped when the URL has no username
     if password is None:
         return conn_string
     url = make_url(conn_string).set(password=password)

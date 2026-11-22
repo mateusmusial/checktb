@@ -3,7 +3,13 @@ import sys
 
 from sqlalchemy.exc import NoSuchTableError, SQLAlchemyError
 
-from .config import CONFIG_FILE, delete_config, load_config, save_config
+from .config import (
+    CONFIG_FILE,
+    delete_config,
+    load_config,
+    resolve_password,
+    save_config,
+)
 from .db import (
     get_engine,
     get_table,
@@ -11,6 +17,7 @@ from .db import (
     normalize_conn_string,
     profile_table,
     verify_connection,
+    with_password,
 )
 from .logic import parse_table_name
 
@@ -97,7 +104,7 @@ def cmd_connect(args):
 
 def cmd_check(args):
     try:
-        connection_string = load_config()
+        connection_string = get_conn_string()
     except FileNotFoundError:
         print(
             "Error: no connection configured. Run 'checktb connect <connection_string>' first.",
@@ -128,7 +135,7 @@ def cmd_check(args):
 
 def cmd_status(args):
     try:
-        conn_string = load_config()
+        conn_string = get_conn_string()
     except FileNotFoundError:
         print(
             "No connection configured. Run 'checktb connect <connection_string>' frist.",
@@ -166,6 +173,13 @@ def cmd_disconnect(args):
 
     print(f"Disconnected. Remove {CONFIG_FILE}")
     return 0
+
+
+def get_conn_string():
+    """Load the saved connection string and inject the resolved password."""
+    conn_string = load_config()
+    password, _source = resolve_password()
+    return with_password(conn_string, password)
 
 
 def format_pct(value):

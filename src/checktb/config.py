@@ -1,8 +1,10 @@
 import json
+import os
 from pathlib import Path
 
 CONFIG_DIR = Path.home() / ".config" / "checktb"
 CONFIG_FILE = CONFIG_DIR / "config.json"
+PASSWORD_ENV_VAR = "CHECKTB_PASSWORD"
 
 
 def save_config(conn_string):
@@ -19,3 +21,11 @@ def load_config():
 
 def delete_config():
     CONFIG_FILE.unlink()
+
+
+def resolve_password():
+    """Return (password, source); source is "env" or None."""
+    password = os.environ.get(PASSWORD_ENV_VAR)
+    if password:
+        return password, "env"
+    return None, None
