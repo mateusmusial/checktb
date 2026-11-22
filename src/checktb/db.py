@@ -23,6 +23,22 @@ def normalize_conn_string(conn_string):
     return url.render_as_string(hide_password=False)
 
 
+def split_password(conn_string):
+    """Return (conn_string without password, password or None)."""
+    url = make_url(conn_string)
+    password = url.password
+    stripped = url.set(password=None).render_as_string(hide_password=False)
+    return stripped, password
+
+
+def with_password(conn_string, password):
+    """Return conn_string with password injected; unchanged if password is None."""
+    if password is None:
+        return conn_string
+    url = make_url(conn_string).set(password=password)
+    return url.render_as_string(hide_password=False)
+
+
 def get_engine(conn_string):
     path = _sqlite_path(make_url(conn_string))
     if path is not None and not path.exists():
