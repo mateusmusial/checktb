@@ -27,7 +27,7 @@ def split_password(conn_string):
     """Return (conn_string without password, password or None)."""
     url = make_url(conn_string)
     password = url.password
-    stripped = url.set(password=None).render_as_string(hide_password=False)
+    stripped = url._replace(password=None).render_as_string(hide_password=False)
     return stripped, password
 
 
