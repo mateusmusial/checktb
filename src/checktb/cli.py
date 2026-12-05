@@ -5,10 +5,15 @@ from sqlalchemy.exc import NoSuchTableError, SQLAlchemyError
 
 from .config import (
     CONFIG_FILE,
+    PASSWORD_ENV_VAR,
+    PasswordStoreError,
     delete_config,
+    delete_password,
+    get_env_password,
     load_config,
     resolve_password,
     save_config,
+    save_password,
 )
 from .db import (
     get_engine,
@@ -16,6 +21,7 @@ from .db import (
     mask_conn_string,
     normalize_conn_string,
     profile_table,
+    split_password,
     verify_connection,
     with_password,
 )
@@ -80,10 +86,14 @@ def main(argv=None):
     return args.func(args)
 
 
-def cmd_connect(args):
+def cmd_connect(args: argparse.Namespace) -> int:
     try:
         conn_string = normalize_conn_string(args.connection_string)
-        engine = get_engine(conn_string)
+        base_conn_string, url_password = split_password(conn_string)
+        # Only the URL or the env var may provide the password here:
+        # an old keyring password must never validade a new connection.
+        password = url_password or get_env_password()
+        engine = get_engine(with_password(base_conn_string, password))
         verify_connection(engine)
     except FileNotFoundError as e:
         print(f"Error: {e}", file=sys.stderr)
@@ -92,6 +102,21 @@ def cmd_connect(args):
         print(f"Error: could not connect: {e}", file=sys.stderr)
         return 1
 
+    if url_password:
+        try:
+            save_password(url_password)
+        except PasswordStoreError as e:
+            print(f"Error: could not store password in keyring: {e}", file=sys.stderr)
+            return 1
+    else:
+        try:
+            delete_password()
+        except PasswordStoreError as e:
+            print(
+                f"Warning: could not remove old password from keyring: {e}",
+                file=sys.stderr,
+            )
+
     try:
         save_config(conn_string)
     except OSError as e:
@@ -99,6 +124,15 @@ def cmd_connect(args):
         return 1
 
     print(f"Connection successful! Saved to {CONFIG_FILE}")
+    if url_password:
+        print("Password stored in the system keyring.")
+        if get_env_password():
+            print(
+                f"Warning: {PASSWORD_ENV_VAR} is set and takes priority over the store password",
+                file=sys.stderr,
+            )
+    elif password:
+        print(f"Using password from {PASSWORD_ENV_VAR} (not stored).")
     return 0
 
 
