@@ -195,7 +195,13 @@ def cmd_status(args):
     return 0
 
 
-def cmd_disconnect(args):
+def cmd_disconnect(args: argparse.Namespace) -> int:
+    try:
+        delete_password()
+    except PasswordStoreError as e:
+        print(f"Error: could not remove password from keyring: {e}", file=sys.stderr)
+        return 1
+
     try:
         delete_config()
     except FileNotFoundError:
