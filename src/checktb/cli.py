@@ -138,7 +138,7 @@ def cmd_connect(args: argparse.Namespace) -> int:
 
 def cmd_check(args):
     try:
-        connection_string = get_conn_string()
+        connection_string, _ = get_conn_string()
     except FileNotFoundError:
         print(
             "Error: no connection configured. Run 'checktb connect <connection_string>' first.",
@@ -167,9 +167,17 @@ def cmd_check(args):
     return 0
 
 
+PASSWORD_SOURCE_LABELS: dict[str | None, str] = {
+    "env": f"environment variable {PASSWORD_ENV_VAR}",
+    "keyring": "system keyring",
+    "config": "config file (plaintext; run 'checktb connect' again)",
+    None: "none",
+}
+
+
 def cmd_status(args):
     try:
-        conn_string = get_conn_string()
+        conn_string, source = get_conn_string()
     except FileNotFoundError:
         print(
             "No connection configured. Run 'checktb connect <connection_string>' frist.",
@@ -180,6 +188,7 @@ def cmd_status(args):
     # TODO: invalid URL in config raise sqlalchemy ArgumentError here (outside any try)
     print(f"Connection:     {mask_conn_string(conn_string)}")
     print(f"Config file:    {CONFIG_FILE}")
+    print(f"Password:   {PASSWORD_SOURCE_LABELS[source]}")
 
     try:
         engine = get_engine(conn_string)
@@ -215,11 +224,13 @@ def cmd_disconnect(args: argparse.Namespace) -> int:
     return 0
 
 
-def get_conn_string():
-    """Load the saved connection string and inject the resolved password."""
+def get_conn_string() -> tuple[str, str | None]:
+    """Return (connect string with password applied, password source)"""
     conn_string = load_config()
-    password, _source = resolve_password()
-    return with_password(conn_string, password)
+    password, source = resolve_password()
+    if source is None and split_password(conn_string)[1] is not None:
+        source = "config"
+    return with_password(conn_string, password), source
 
 
 def format_pct(value):
