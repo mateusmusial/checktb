@@ -91,7 +91,7 @@ def cmd_connect(args: argparse.Namespace) -> int:
         conn_string = normalize_conn_string(args.connection_string)
         base_conn_string, url_password = split_password(conn_string)
         # Only the URL or the env var may provide the password here:
-        # an old keyring password must never validade a new connection.
+        # an old keyring password must never validate a new connection.
         password = url_password or get_env_password()
         engine = get_engine(with_password(base_conn_string, password))
         verify_connection(engine)
@@ -128,7 +128,7 @@ def cmd_connect(args: argparse.Namespace) -> int:
         print("Password stored in the system keyring.")
         if get_env_password():
             print(
-                f"Warning: {PASSWORD_ENV_VAR} is set and takes priority over the store password",
+                f"Warning: {PASSWORD_ENV_VAR} is set and takes priority over the stored password",
                 file=sys.stderr,
             )
     elif password:
@@ -187,7 +187,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         conn_string, source = get_conn_string()
     except FileNotFoundError:
         print(
-            "No connection configured. Run 'checktb connect <connection_string>' frist.",
+            "Error: No connection configured. Run 'checktb connect <connection_string>' first.",
             file=sys.stderr,
         )
         return 1
@@ -199,9 +199,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         )
         return 1
 
-    print(f"Connection:     {mask_conn_string(conn_string)}")
-    print(f"Config file:    {CONFIG_FILE}")
-    print(f"Password:   {PASSWORD_SOURCE_LABELS[source]}")
+    print(f"{'Connection:':<16}{mask_conn_string(conn_string)}")
+    print(f"{'Config file:':<16}{CONFIG_FILE}")
+    print(f"{'Password:':<16}{PASSWORD_SOURCE_LABELS[source]}")
 
     try:
         engine = get_engine(conn_string)
@@ -210,7 +210,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(f"Status: FAILED ({e})")
         return 1
     except SQLAlchemyError as e:
-        print(f"Status FAILED ({e})")
+        print(f"Status: FAILED ({e})")
         return 1
 
     print("Status: OK")
@@ -233,12 +233,12 @@ def cmd_disconnect(args: argparse.Namespace) -> int:
         print(f"Error: could not remove config file: {e}", file=sys.stderr)
         return 1
 
-    print(f"Disconnected. Remove {CONFIG_FILE}")
+    print(f"Disconnected. Removed {CONFIG_FILE}")
     return 0
 
 
 def get_conn_string() -> tuple[str, str | None]:
-    """Return (connect string with password applied, password source)"""
+    """Return (connection string with password applied, password source)"""
     conn_string = load_config()
     password, source = resolve_password()
     if source is None and split_password(conn_string)[1] is not None:
