@@ -42,8 +42,11 @@ def main(argv: list[str] | None = None) -> int:
         "connect",
         help="Test and save a database connection",
         description=(
-            "Test a connection to a database and, if it succeeds, save the "
-            "connection string to the config file. "
+            "Test a connection to a database and, if it succeeds, save it. "
+            "The connection string is saved to the config file without the password; "
+            "a password given in the URL is stored in the system keyring. "
+            f"The password can also come from the {PASSWORD_ENV_VAR} environment "
+            "variable, which takes priority over the keyring. "
             "Examples: sqlite:///file.db, postgresql://user:pass@host/db"
         ),
     )
@@ -65,18 +68,19 @@ def main(argv: list[str] | None = None) -> int:
         "status",
         help="Show the saved connection and test it",
         description=(
-            "Show the saved connection string (with the password masked) and the "
-            "path of the config file, then test the connection. "
-            "Exits with 0 if the connection works and 1 otherwise."
+            "Show the saved connection string (with the password masked), the path "
+            "of the config file and where the password comes from, then test the "
+            "connection. Exits with 0 if the connection works and 1 otherwise."
         ),
     )
     p_status.set_defaults(func=cmd_status)
 
     p_disconnect = subparsers.add_parser(
         "disconnect",
-        help="Remove the saved connection",
+        help="Remove the saved connection and stored password",
         description=(
-            "Remove the saved connection by deleting the config file. "
+            "Remove the saved connection by deleting the config file and the password "
+            "stored in the system keyring. "
             "If no connection is saved, there is nothing to do and it exits with 0."
         ),
     )
