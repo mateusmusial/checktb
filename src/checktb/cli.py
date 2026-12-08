@@ -28,7 +28,7 @@ from .db import (
 from .logic import parse_table_name
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="checktb",
         description=(
@@ -136,7 +136,7 @@ def cmd_connect(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_check(args):
+def cmd_check(args: argparse.Namespace) -> int:
     try:
         connection_string, _ = get_conn_string()
     except FileNotFoundError:
@@ -182,7 +182,7 @@ PASSWORD_SOURCE_LABELS: dict[str | None, str] = {
 }
 
 
-def cmd_status(args):
+def cmd_status(args: argparse.Namespace) -> int:
     try:
         conn_string, source = get_conn_string()
     except FileNotFoundError:
