@@ -118,7 +118,7 @@ def cmd_connect(args: argparse.Namespace) -> int:
             )
 
     try:
-        save_config(conn_string)
+        save_config(base_conn_string)
     except OSError as e:
         print(f"Error: could not save config file: {e}", file=sys.stderr)
         return 1
