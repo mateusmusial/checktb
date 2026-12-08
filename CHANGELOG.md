@@ -13,8 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   length stats and blank count for text columns; min/max, span and
   future count for date columns.
 - Column alerts in `check`: all-null, constant and possible-key columns.
-- `status` command: shows the saved connection with the password masked and tests it.
-- `disconnect` command: removes the saved connection.
+- `status` command: shows the saved connection with the password masked,
+  where the password comes from, and tests the connection.
+- `disconnect` command: removes the saved connection and the stored password.
+- Passwords are stored in the system keyring instead of the config file.
+- `CHECKTB_PASSWORD` environment variable to provide the password;
+  it takes priority over the keyring.
+
+### Security
+
+- The config file no longer stores the password in plaintext. Config files
+  created by 0.1.0 keep working; run `checktb connect` again to move the
+  password out of the file.
 
 ## [0.1.0] - 2026-11-15
 
