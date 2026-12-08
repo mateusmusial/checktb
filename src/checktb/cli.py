@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from sqlalchemy.exc import NoSuchTableError, SQLAlchemyError
+from sqlalchemy.exc import ArgumentError, NoSuchTableError, SQLAlchemyError
 
 from .config import (
     CONFIG_FILE,
@@ -145,6 +145,13 @@ def cmd_check(args):
             file=sys.stderr,
         )
         return 1
+    except ArgumentError as e:
+        print(
+            f"Error: invalid connection string in config file: {e}. "
+            "Run 'checktb connect' again.",
+            file=sys.stderr,
+        )
+        return 1
 
     try:
         schema, table = parse_table_name(args.table)
@@ -184,8 +191,14 @@ def cmd_status(args):
             file=sys.stderr,
         )
         return 1
+    except ArgumentError as e:
+        print(
+            f"Error: invalid connection string in config file: {e}. "
+            "Run 'checktb connect' again.",
+            file=sys.stderr,
+        )
+        return 1
 
-    # TODO: invalid URL in config raise sqlalchemy ArgumentError here (outside any try)
     print(f"Connection:     {mask_conn_string(conn_string)}")
     print(f"Config file:    {CONFIG_FILE}")
     print(f"Password:   {PASSWORD_SOURCE_LABELS[source]}")
