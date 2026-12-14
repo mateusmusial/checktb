@@ -18,10 +18,16 @@ def save_config(conn_string):
     CONFIG_FILE.write_text(data=json.dumps(file_content, indent=2), encoding="utf-8")
 
 
-def load_config():
-    # TODO: handle corrupted config.json (json.JSONDecodeError, missing key)
-    file_content = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-    return file_content["connection_string"]
+class ConfigError(Exception):
+    """Raised when the config file exists but cannot be read."""
+
+
+def load_config() -> str:
+    try:
+        file_content = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        return file_content["connection_string"]
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        raise ConfigError(f"invalid config file {CONFIG_FILE}: {e}") from e
 
 
 def delete_config():

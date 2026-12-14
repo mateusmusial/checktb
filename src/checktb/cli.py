@@ -6,6 +6,7 @@ from sqlalchemy.exc import ArgumentError, NoSuchTableError, SQLAlchemyError
 from .config import (
     CONFIG_FILE,
     PASSWORD_ENV_VAR,
+    ConfigError,
     PasswordStoreError,
     delete_config,
     delete_password,
@@ -160,6 +161,9 @@ def cmd_check(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    except ConfigError as e:
+        print(f"Error: {e}. Run 'checktb connect' again.", file=sys.stderr)
+        return 1
 
     try:
         schema, table = parse_table_name(args.table)
@@ -208,6 +212,9 @@ def cmd_status(args: argparse.Namespace) -> int:
             "Run 'checktb connect' again.",
             file=sys.stderr,
         )
+        return 1
+    except ConfigError as e:
+        print(f"Error: {e}. Run 'checktb connect' again.", file=sys.stderr)
         return 1
 
     print(f"{'Connection:':<16}{mask_conn_string(conn_string)}")
