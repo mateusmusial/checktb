@@ -70,6 +70,10 @@ def get_table(engine, table, schema=None):
 
 def get_column_kind(column):
     col_type = column.type
+    # Enum subclasses String in SQLAlchemy, but text functions (trim, length)
+    # don't accept enums in PostgreSQL: check it first
+    if isinstance(col_type, sqltypes.Enum):
+        return None
     if isinstance(col_type, (sqltypes.Integer, sqltypes.Numeric)):
         return "numeric"
     if isinstance(col_type, sqltypes.String):
