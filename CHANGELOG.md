@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `check` no longer fails on PostgreSQL enum columns; text stats are skipped for them.
+- A missing database driver is reported with a clear error instead of a traceback.
+- A corrupted config file is reported with a clear error instead of a traceback.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
