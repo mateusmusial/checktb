@@ -40,11 +40,21 @@ def with_password(conn_string, password):
     return url.render_as_string(hide_password=False)
 
 
+class DriverNotInstalledError(Exception):
+    """The database driver (DBAPI) for this connection string is not installed."""
+
+
 def get_engine(conn_string):
     path = _sqlite_path(make_url(conn_string))
     if path is not None and not path.exists():
         raise FileNotFoundError(f"SQLite database files not found: {path}")
-    engine = create_engine(conn_string)
+
+    try:
+        engine = create_engine(conn_string)
+    except ModuleNotFoundError as e:
+        raise DriverNotInstalledError(
+            f"database driver '{e.name}' is not installed"
+        ) from e
     return engine
 
 

@@ -16,6 +16,7 @@ from .config import (
     save_password,
 )
 from .db import (
+    DriverNotInstalledError,
     get_engine,
     get_table,
     mask_conn_string,
@@ -102,6 +103,9 @@ def cmd_connect(args: argparse.Namespace) -> int:
     except FileNotFoundError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
+    except DriverNotInstalledError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
     except SQLAlchemyError as e:
         print(f"Error: could not connect: {e}", file=sys.stderr)
         return 1
@@ -170,6 +174,9 @@ def cmd_check(args: argparse.Namespace) -> int:
     except NoSuchTableError:
         print(f"Error: table '{args.table}' not found.", file=sys.stderr)
         return 1
+    except DriverNotInstalledError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
     except SQLAlchemyError as e:
         print(f"Error: could not read table: {e}", file=sys.stderr)
         return 1
@@ -210,10 +217,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     try:
         engine = get_engine(conn_string)
         verify_connection(engine)
-    except FileNotFoundError as e:
-        print(f"Status: FAILED ({e})")
-        return 1
-    except SQLAlchemyError as e:
+    except (FileNotFoundError, DriverNotInstalledError, SQLAlchemyError) as e:
         print(f"Status: FAILED ({e})")
         return 1
 
