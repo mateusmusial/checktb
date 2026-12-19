@@ -12,7 +12,7 @@ KEYRING_SERVICE = "checktb"
 KEYRING_KEY = "default"
 
 
-def save_config(conn_string):
+def save_config(conn_string: str) -> None:
     file_content = {"connection_string": conn_string}
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     CONFIG_FILE.write_text(data=json.dumps(file_content, indent=2), encoding="utf-8")
@@ -30,11 +30,11 @@ def load_config() -> str:
         raise ConfigError(f"invalid config file {CONFIG_FILE}: {e}") from e
 
 
-def delete_config():
+def delete_config() -> None:
     CONFIG_FILE.unlink()
 
 
-def resolve_password():
+def resolve_password() -> tuple[str | None, str | None]:
     """Return (password, source); source is "env", "keyring" or None."""
     password = get_env_password()
     if password:
@@ -46,22 +46,22 @@ def resolve_password():
 
 
 class PasswordStoreError(Exception):
-    """Raise when the system keyring cannot be accessed."""
+    """Raised when the system keyring cannot be accessed."""
 
 
-def get_env_password():
+def get_env_password() -> str | None:
     """Return the password from the environment, or None if unset or empty."""
     return os.environ.get(PASSWORD_ENV_VAR) or None
 
 
-def save_password(password):
+def save_password(password: str) -> None:
     try:
         keyring.set_password(KEYRING_SERVICE, KEYRING_KEY, password)
     except KeyringError as e:
         raise PasswordStoreError(str(e)) from e
 
 
-def load_password():
+def load_password() -> str | None:
     """Return the stored password, or None if missing or keyring unavailable."""
     try:
         return keyring.get_password(KEYRING_SERVICE, KEYRING_KEY)
@@ -69,7 +69,7 @@ def load_password():
         return None
 
 
-def delete_password():
+def delete_password() -> None:
     try:
         keyring.delete_password(KEYRING_SERVICE, KEYRING_KEY)
     except PasswordDeleteError:

@@ -1,13 +1,25 @@
 from pathlib import Path
+from typing import Any, Literal
 
-from sqlalchemy import MetaData, Table, case, create_engine, func, select, text
+from sqlalchemy import (
+    URL,
+    Column,
+    Engine,
+    MetaData,
+    Table,
+    case,
+    create_engine,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.engine import make_url
 from sqlalchemy.sql import sqltypes
 
 from .logic import get_column_alerts
 
 
-def _sqlite_path(url):
+def _sqlite_path(url: URL) -> Path | None:
     if url.get_backend_name() != "sqlite":
         return None
     if not url.database or url.database == ":memory:":
@@ -15,7 +27,7 @@ def _sqlite_path(url):
     return Path(url.database)
 
 
-def normalize_conn_string(conn_string):
+def normalize_conn_string(conn_string: str) -> str:
     url = make_url(conn_string)
     path = _sqlite_path(url)
     if path is not None:
@@ -23,7 +35,7 @@ def normalize_conn_string(conn_string):
     return url.render_as_string(hide_password=False)
 
 
-def split_password(conn_string):
+def split_password(conn_string: str) -> tuple[str, str | None]:
     """Return (conn_string without password, password or None)."""
     url = make_url(conn_string)
     password = url.password
@@ -31,7 +43,7 @@ def split_password(conn_string):
     return stripped, password
 
 
-def with_password(conn_string, password):
+def with_password(conn_string: str, password: str | None) -> str:
     """Return conn_string with password injected; unchanged if password is None."""
     # TODO: password is silently dropped when the URL has no username
     if password is None:
@@ -44,7 +56,7 @@ class DriverNotInstalledError(Exception):
     """The database driver (DBAPI) for this connection string is not installed."""
 
 
-def get_engine(conn_string):
+def get_engine(conn_string: str) -> Engine:
     path = _sqlite_path(make_url(conn_string))
     if path is not None and not path.exists():
         raise FileNotFoundError(f"SQLite database file not found: {path}")
@@ -58,17 +70,17 @@ def get_engine(conn_string):
     return engine
 
 
-def verify_connection(engine):
+def verify_connection(engine: Engine) -> None:
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
 
 
-def get_table(engine, table, schema=None):
-    table = Table(table, MetaData(), autoload_with=engine, schema=schema)
+def get_table(engine: Engine, table_name: str, schema: str | None = None) -> Table:
+    table = Table(table_name, MetaData(), autoload_with=engine, schema=schema)
     return table
 
 
-def get_column_kind(column):
+def get_column_kind(column: Column) -> Literal["numeric", "text", "date"] | None:
     col_type = column.type
     # Enum subclasses String in SQLAlchemy, but text functions (trim, length)
     # don't accept enums in PostgreSQL: check it first
@@ -83,7 +95,9 @@ def get_column_kind(column):
     return None
 
 
-def get_column_stats(engine, table_obj, column_name):
+def get_column_stats(
+    engine: Engine, table_obj: Table, column_name: str
+) -> dict[str, Any]:
     # TODO: types like PostgreSQL json don't support COUNT(DISTINCT)
     col = table_obj.c[column_name]
 
@@ -103,7 +117,9 @@ def get_column_stats(engine, table_obj, column_name):
     return dict(row._mapping)
 
 
-def get_text_stats(engine, table_obj, column_name):
+def get_text_stats(
+    engine: Engine, table_obj: Table, column_name: str
+) -> dict[str, Any]:
     col = table_obj.c[column_name]
     length = case((func.trim(col) != "", func.length(col)))
     query = select(
@@ -118,7 +134,9 @@ def get_text_stats(engine, table_obj, column_name):
     return dict(row._mapping)
 
 
-def get_numeric_stats(engine, table_obj, column_name):
+def get_numeric_stats(
+    engine: Engine, table_obj: Table, column_name: str
+) -> dict[str, Any]:
     col = table_obj.c[column_name]
     query = select(
         func.min(col).label("min"),
@@ -132,7 +150,9 @@ def get_numeric_stats(engine, table_obj, column_name):
     return dict(row._mapping)
 
 
-def get_date_stats(engine, table_obj, column_name):
+def get_date_stats(
+    engine: Engine, table_obj: Table, column_name: str
+) -> dict[str, Any]:
     col = table_obj.c[column_name]
     query = select(
         func.min(col).label("min"),
@@ -159,14 +179,18 @@ TYPE_STATS_FUNC = {
 }
 
 
-def get_type_stats(engine, table_obj, column_name, kind):
+def get_type_stats(
+    engine: Engine, table_obj: Table, column_name: str, kind: str | None
+) -> dict[str, Any] | None:
     if kind is None:
         return None
     stats_func = TYPE_STATS_FUNC[kind]
     return stats_func(engine, table_obj, column_name)
 
 
-def get_top_values(engine, table_obj, column_name, limit=5):
+def get_top_values(
+    engine: Engine, table_obj: Table, column_name: str, limit: int = 5
+) -> list[tuple[Any, int]]:
     # TODO: types like PostgreSQL json don't support GROUP BY
     col = table_obj.c[column_name]
     frequency = func.count().label("frequency")
@@ -185,7 +209,9 @@ def get_top_values(engine, table_obj, column_name, limit=5):
     return [(row.value, row.frequency) for row in rows]
 
 
-def profile_table(engine, table_obj, top=5):
+def profile_table(
+    engine: Engine, table_obj: Table, top: int = 5
+) -> list[dict[str, Any]]:
     # PERF: one stats query per column; could be a single SELECT with all columns
     profiles = []
     for col in table_obj.columns:
@@ -209,5 +235,5 @@ def profile_table(engine, table_obj, top=5):
     return profiles
 
 
-def mask_conn_string(conn_string):
+def mask_conn_string(conn_string: str) -> str:
     return make_url(conn_string).render_as_string(hide_password=True)

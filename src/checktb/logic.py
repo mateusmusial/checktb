@@ -1,4 +1,4 @@
-def parse_table_name(name):
+def parse_table_name(name: str) -> tuple[str | None, str]:
     parts = name.split(".")
 
     if len(parts) >= 3 or "" in parts:
@@ -7,10 +7,13 @@ def parse_table_name(name):
     if len(parts) == 1:
         return (None, name)
 
-    return tuple(parts)
+    schema, table = parts
+    return schema, table
 
 
-def get_column_alerts(total_rows, null_count, distinct_count):
+def get_column_alerts(
+    total_rows: int, null_count: int, distinct_count: int
+) -> list[str]:
     # TODO: possible_key has false positives on small tables and date columns
     if total_rows == 0:
         return []
@@ -19,7 +22,7 @@ def get_column_alerts(total_rows, null_count, distinct_count):
     if total_rows == 1:
         return []
 
-    alerts = []
+    alerts: list[str] = []
     if distinct_count == 1:
         alerts.append("constant")
     if distinct_count == total_rows:
