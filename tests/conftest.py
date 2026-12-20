@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 from keyring.errors import KeyringError, PasswordDeleteError
 
-from checktb import config
+from checktb import cli, config
 from checktb.db import get_engine, get_table, profile_table
 
 
@@ -77,8 +77,11 @@ class FakeKeyring:
 def isolated_config(tmp_path, monkeypatch):
     """Point the config file to a temporary folder and clear CHECKTB_PASSWORD."""
     config_dir = tmp_path / "config"
+    config_file = config_dir / "config.json"
     monkeypatch.setattr(config, "CONFIG_DIR", config_dir)
-    monkeypatch.setattr(config, "CONFIG_FILE", config_dir / "config.json")
+    monkeypatch.setattr(config, "CONFIG_FILE", config_file)
+    # cli.py import CONFIG_FILE by name, so it holds its own reference
+    monkeypatch.setattr(cli, "CONFIG_FILE", config_file)
     monkeypatch.delenv(config.PASSWORD_ENV_VAR, raising=False)
 
 
