@@ -1,7 +1,9 @@
 import sqlite3
 
 import pytest
+from keyring.errors import KeyringError, PasswordDeleteError
 
+from checktb import config
 from checktb.db import get_engine, get_table, profile_table
 
 
@@ -45,5 +47,55 @@ def people(engine):
 
 @pytest.fixture
 def profiles(engine, people):
-    """Profile of the people name, indexed by column name."""
+    """Profile of the people table, indexed by column name."""
     return {p["name"]: p for p in profile_table(engine, people)}
+
+
+# --- isolation from the real config file, keyring and environment ---
+
+
+class FakeKeyring:
+    """In-memory replacement for the system keyring."""
+
+    def __init__(self):
+        self.passwords = {}
+
+    def set_password(self, service, key, password):
+        self.passwords[(service, key)] = password
+
+    def get_password(self, service, key):
+        return self.passwords.get((service, key))
+
+    def delete_password(self, service, key):
+        try:
+            del self.passwords[(service, key)]
+        except KeyError:
+            raise PasswordDeleteError("password not found") from None
+
+
+@pytest.fixture(autouse=True)
+def isolated_config(tmp_path, monkeypatch):
+    """Point the config file to a temporary folder and clear CHECKTB_PASSWORD."""
+    config_dir = tmp_path / "config"
+    monkeypatch.setattr(config, "CONFIG_DIR", config_dir)
+    monkeypatch.setattr(config, "CONFIG_FILE", config_dir / "config.json")
+    monkeypatch.delenv(config.PASSWORD_ENV_VAR, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def fake_keyring(monkeypatch):
+    fake = FakeKeyring()
+    for name in ("set_password", "get_password", "delete_password"):
+        monkeypatch.setattr(config.keyring, name, getattr(fake, name))
+    return fake
+
+
+@pytest.fixture
+def broken_keyring(monkeypatch):
+    """Simulate a system without a usable keyring."""
+
+    def fail(*args):
+        raise KeyringError("keyring unavailable")
+
+    for name in ("set_password", "get_password", "delete_password"):
+        monkeypatch.setattr(config.keyring, name, fail)
