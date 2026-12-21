@@ -90,15 +90,6 @@ def test_check_prints_profile(connected_db, capsys):
     assert captured.err == ""
 
 
-def test_check_without_connection(capsys):
-    exit_code = main(["check", "people"])
-
-    captured = capsys.readouterr()
-    assert exit_code == 1
-    assert "no connection configured" in captured.err
-    assert captured.out == ""
-
-
 @pytest.mark.parametrize(
     ("table", "message"),
     [
@@ -115,6 +106,20 @@ def test_check_bad_table(connected_db, capsys, table, message):
     assert captured.out == ""
 
 
+# --- check and status: problems with the saved connection ---
+
+
+@pytest.mark.parametrize("argv", [["check", "people"], ["status"]])
+def test_without_connection(capsys, argv):
+    exit_code = main(argv)
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "connection configured" in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("argv", [["check", "people"], ["status"]])
 @pytest.mark.parametrize(
     ("content", "message"),
     [
@@ -122,13 +127,75 @@ def test_check_bad_table(connected_db, capsys, table, message):
         ('{"connection_string": "not a url"}', "invalid connection string"),
     ],
 )
-def test_check_invalid_config(capsys, content, message):
+def test_invalid_config(capsys, argv, content, message):
     config.CONFIG_DIR.mkdir(parents=True)
     config.CONFIG_FILE.write_text(content, encoding="utf-8")
 
-    exit_code = main(["check", "people"])
+    exit_code = main(argv)
 
     captured = capsys.readouterr()
     assert exit_code == 1
     assert message in captured.err
     assert "Run 'checktb connect' again" in captured.err
+
+
+# --- status ---
+
+
+def test_status_ok(connected_db, capsys):
+    exit_code = main(["status"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert str(connected_db) in captured.out
+    assert str(config.CONFIG_FILE) in captured.out
+    assert "Status: OK" in captured.out
+    assert captured.err == ""
+
+
+def test_status_missing_db_file(connected_db, capsys):
+    connected_db.unlink()
+
+    exit_code = main(["status"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Status: FAILED" in captured.out
+    assert "not found" in captured.out
+
+
+def test_status_password_from_keyring(fake_server, capsys):
+    config.save_config("postgresql://user@localhost/db")
+    config.save_password("secret")
+
+    exit_code = main(["status"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "system keyring" in out
+    assert "user:***@localhost" in out
+    assert "secret" not in out
+
+
+def test_status_password_from_env(fake_server, monkeypatch, capsys):
+    config.save_config("postgresql://user@localhost/db")
+    config.save_password("from-keyring")
+    monkeypatch.setenv(config.PASSWORD_ENV_VAR, "from-env")
+
+    exit_code = main(["status"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert f"environment variable {config.PASSWORD_ENV_VAR}" in out
+    assert "from-env" not in out
+
+
+def test_status_password_in_config_file(fake_server, capsys):
+    config.save_config("postgresql://user:secret@localhost/db")
+
+    exit_code = main(["status"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "plaintext" in out
+    assert "secret" not in out
