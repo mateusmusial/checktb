@@ -67,3 +67,68 @@ def test_connect_broken_keyring(fake_server, broken_keyring, capsys):
     assert exit_code == 1
     assert "could not store password" in capsys.readouterr().err
     assert not config.CONFIG_FILE.exists()
+
+
+# --- check ---
+
+
+@pytest.fixture
+def connected_db(sample_db):
+    """Save a connection to the sample database, as 'checktb connect' would do."""
+    config.save_config(f"sqlite:///{sample_db}")
+    return sample_db
+
+
+def test_check_prints_profile(connected_db, capsys):
+    exit_code = main(["check", "people"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "people" in captured.out
+    assert "signup_date (DATE)" in captured.out
+    assert "possible key" in captured.out
+    assert captured.err == ""
+
+
+def test_check_without_connection(capsys):
+    exit_code = main(["check", "people"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "no connection configured" in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize(
+    ("table", "message"),
+    [
+        ("missing_table", "'missing_table' not found"),
+        ("a.b.c", "invalid table name"),
+    ],
+)
+def test_check_bad_table(connected_db, capsys, table, message):
+    exit_code = main(["check", table])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert message in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("{bad json", "invalid config file"),
+        ('{"connection_string": "not a url"}', "invalid connection string"),
+    ],
+)
+def test_check_invalid_config(capsys, content, message):
+    config.CONFIG_DIR.mkdir(parents=True)
+    config.CONFIG_FILE.write_text(content, encoding="utf-8")
+
+    exit_code = main(["check", "people"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert message in captured.err
+    assert "Run 'checktb connect' again" in captured.err
