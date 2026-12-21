@@ -80,7 +80,7 @@ def isolated_config(tmp_path, monkeypatch):
     config_file = config_dir / "config.json"
     monkeypatch.setattr(config, "CONFIG_DIR", config_dir)
     monkeypatch.setattr(config, "CONFIG_FILE", config_file)
-    # cli.py import CONFIG_FILE by name, so it holds its own reference
+    # cli.py imports CONFIG_FILE by name, so it holds its own reference
     monkeypatch.setattr(cli, "CONFIG_FILE", config_file)
     monkeypatch.delenv(config.PASSWORD_ENV_VAR, raising=False)
 
