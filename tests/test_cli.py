@@ -118,6 +118,38 @@ def test_check_missing_db_file(connected_db, capsys):
     assert captured.out == ""
 
 
+def test_check_top_limits_values(connected_db, capsys):
+    exit_code = main(["check", "people", "--top", "1"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Lisbon" in out  # most frequent city
+    assert "Porto" not in out
+
+
+def test_check_top_default(connected_db, capsys):
+    main(["check", "people"])
+
+    assert "Porto" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ("0", "must be at least 1"),
+        ("-3", "must be at least 1"),
+        ("abc", "'abc' is not an integer"),
+        ("2.5", "'2.5' is not an integer"),
+    ],
+)
+def test_check_top_invalid_value(capsys, value, message):
+    with pytest.raises(SystemExit) as exc_info:
+        main(["check", "people", "--top", value])
+
+    assert exc_info.value.code == 2
+    assert message in capsys.readouterr().err
+
+
 # --- check and status: problems with the saved connection ---
 
 
