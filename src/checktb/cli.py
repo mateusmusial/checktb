@@ -30,6 +30,18 @@ from .db import (
 from .logic import parse_table_name
 
 
+def positive_int(value: str) -> int:
+    """Convert a command-line argument to an integer greater than zero."""
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{value}' is not an integer") from None
+
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {number}")
+    return number
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="checktb",
@@ -64,6 +76,13 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     p_check.add_argument("table", help="Table to profile, in the format [schema.]table")
+    p_check.add_argument(
+        "--top",
+        type=positive_int,
+        default=5,
+        metavar="N",
+        help="Number of most frequent values to show per column (default: %(default)s)",
+    )
     p_check.set_defaults(func=cmd_check)
 
     p_status = subparsers.add_parser(
@@ -174,7 +193,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     try:
         engine = get_engine(connection_string)
         table_obj = get_table(engine, table, schema)
-        profiles = profile_table(engine, table_obj)
+        profiles = profile_table(engine, table_obj, top=args.top)
     except NoSuchTableError:
         print(f"Error: table '{args.table}' not found.", file=sys.stderr)
         return 1

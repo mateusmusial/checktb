@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `--top N` option in `check`: number of most frequent values shown per column (default: 5).
+
 ### Fixed
 
 - `check` reports a missing SQLite database file with a clear error instead of a traceback.
