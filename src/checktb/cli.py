@@ -202,7 +202,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         conn_string, source = get_conn_string()
     except FileNotFoundError:
         print(
-            "Error: No connection configured. Run 'checktb connect <connection_string>' first.",
+            "Error: no connection configured. Run 'checktb connect <connection_string>' first.",
             file=sys.stderr,
         )
         return 1

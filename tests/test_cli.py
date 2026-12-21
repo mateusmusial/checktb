@@ -127,7 +127,7 @@ def test_without_connection(capsys, argv):
 
     captured = capsys.readouterr()
     assert exit_code == 1
-    assert "connection configured" in captured.err
+    assert "no connection configured" in captured.err
     assert captured.out == ""
 
 
