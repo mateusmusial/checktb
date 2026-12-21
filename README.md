@@ -10,7 +10,7 @@
 A command-line tool that profiles the columns of a database table.
 
 For each column it shows the type, total rows, null count and percentage,
-distinct values and the 5 most frequent values, plus type-specific stats
+distinct values and the most frequent values, plus type-specific stats
 (numbers, text and dates) and alerts for columns that are all null,
 constant or a possible key.
 
@@ -19,6 +19,7 @@ constant or a possible key.
 ```bash
 checktb connect sqlite:///path/to/database.db   # test and save a connection
 checktb check schema.table                      # profile a table (schema is optional)
+checktb check customers --top 10                # show the 10 most frequent values
 checktb status                                  # show the saved connection and test it
 checktb disconnect                              # remove the saved connection
 ```
