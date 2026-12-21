@@ -106,6 +106,18 @@ def test_check_bad_table(connected_db, capsys, table, message):
     assert captured.out == ""
 
 
+def test_check_missing_db_file(connected_db, capsys):
+    # regression: a deleted SQLite file crashed check with a traceback
+    connected_db.unlink()
+
+    exit_code = main(["check", "people"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "database file not found" in captured.err
+    assert captured.out == ""
+
+
 # --- check and status: problems with the saved connection ---
 
 
@@ -115,7 +127,7 @@ def test_without_connection(capsys, argv):
 
     captured = capsys.readouterr()
     assert exit_code == 1
-    assert "connection configured" in captured.err
+    assert "no connection configured" in captured.err
     assert captured.out == ""
 
 
