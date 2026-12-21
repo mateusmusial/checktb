@@ -178,7 +178,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     except NoSuchTableError:
         print(f"Error: table '{args.table}' not found.", file=sys.stderr)
         return 1
-    except DriverNotInstalledError as e:
+    except (FileNotFoundError, DriverNotInstalledError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
     except SQLAlchemyError as e:
