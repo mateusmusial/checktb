@@ -199,3 +199,54 @@ def test_status_password_in_config_file(fake_server, capsys):
     assert exit_code == 0
     assert "plaintext" in out
     assert "secret" not in out
+
+
+# --- disconnect ---
+
+
+def test_disconnect_removes_config_and_password(connected_db, capsys):
+    config.save_password("secret")
+
+    exit_code = main(["disconnect"])
+
+    assert exit_code == 0
+    assert "Disconnected" in capsys.readouterr().out
+    assert not config.CONFIG_FILE.exists()
+    assert config.load_password() is None
+    assert connected_db.exists()  # only the saved connection is removed
+
+
+def test_disconnect_twice_is_not_an_error(connected_db, capsys):
+    main(["disconnect"])
+    capsys.readouterr()  # discard the output of the first call
+
+    exit_code = main(["disconnect"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "Nothing to do" in captured.out
+    assert captured.err == ""
+
+
+def test_disconnect_broken_keyring_keeps_config(connected_db, broken_keyring, capsys):
+    exit_code = main(["disconnect"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "could not remove password" in captured.err
+    assert captured.out == ""
+    assert config.CONFIG_FILE.exists()
+
+
+def test_disconnect_config_file_not_removable(connected_db, monkeypatch, capsys):
+    def fail():
+        raise PermissionError("permission denied")
+
+    monkeypatch.setattr(cli, "delete_config", fail)
+
+    exit_code = main(["disconnect"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "could not remove config file" in captured.err
+    assert captured.out == ""
