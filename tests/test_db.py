@@ -10,6 +10,7 @@ from checktb.db import (
     get_table,
     mask_conn_string,
     normalize_conn_string,
+    profile_table,
     split_password,
     with_password,
 )
@@ -142,3 +143,13 @@ def test_profile_date_stats(profiles):
     stats = profiles["signup_date"]["type_stats"]
     assert stats["span_days"] == 10
     assert stats["future_count"] == 0
+
+
+def test_profile_selected_columns(engine, people):
+    result = profile_table(engine, people, columns=["city", "id"])
+    assert [p["name"] for p in result] == ["city", "id"]  # requested order
+
+
+def test_profile_all_columns_by_default(engine, people):
+    result = profile_table(engine, people)
+    assert [p["name"] for p in result] == [c.name for c in people.columns]

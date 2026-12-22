@@ -11,6 +11,11 @@ def parse_table_name(name: str) -> tuple[str | None, str]:
     return schema, table
 
 
+def find_unknown_columns(requested: list[str], available: list[str]) -> list[str]:
+    """Return the requested columns that do not exist, in the requested order."""
+    return [name for name in requested if name not in available]
+
+
 def get_column_alerts(
     total_rows: int, null_count: int, distinct_count: int
 ) -> list[str]:
