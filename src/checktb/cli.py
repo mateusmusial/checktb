@@ -27,7 +27,7 @@ from .db import (
     verify_connection,
     with_password,
 )
-from .logic import parse_table_name
+from .logic import find_unknown_columns, parse_table_name
 
 
 def positive_int(value: str) -> int:
@@ -40,6 +40,14 @@ def positive_int(value: str) -> int:
     if number < 1:
         raise argparse.ArgumentTypeError(f"must be at least 1, got {number}")
     return number
+
+
+def column_list(value: str) -> list[str]:
+    """Convert "a, b,a" to ["a", "b"]: trimmed, without duplicates, on order."""
+    names = [name.strip() for name in value.split(",")]
+    if "" in names:
+        raise argparse.ArgumentTypeError(f"empty column name in '{value}'")
+    return list(dict.fromkeys(names))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -82,6 +90,12 @@ def main(argv: list[str] | None = None) -> int:
         default=5,
         metavar="N",
         help="Number of most frequent values to show per column (default: %(default)s)",
+    )
+    p_check.add_argument(
+        "--columns",
+        type=column_list,
+        metavar="COL1,COL2",
+        help="Comma-separated columns to profile, in this order (default: all)",
     )
     p_check.set_defaults(func=cmd_check)
 
@@ -193,7 +207,16 @@ def cmd_check(args: argparse.Namespace) -> int:
     try:
         engine = get_engine(connection_string)
         table_obj = get_table(engine, table, schema)
-        profiles = profile_table(engine, table_obj, top=args.top)
+        if args.columns is not None:
+            available = [col.name for col in table_obj.columns]
+            unknown = find_unknown_columns(args.columns, available)
+            if unknown:
+                print(
+                    f"Error: column(s) not found in '{args.table}': {', '.join(unknown)}",
+                    file=sys.stderr,
+                )
+                return 1
+        profiles = profile_table(engine, table_obj, top=args.top, columns=args.columns)
     except NoSuchTableError:
         print(f"Error: table '{args.table}' not found.", file=sys.stderr)
         return 1
