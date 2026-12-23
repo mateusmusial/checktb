@@ -20,6 +20,7 @@ constant or a possible key.
 checktb connect sqlite:///path/to/database.db   # test and save a connection
 checktb check schema.table                      # profile a table (schema is optional)
 checktb check customers --top 10                # show the 10 most frequent values
+checktb check customers --columns name,city     # profile only these columns
 checktb status                                  # show the saved connection and test it
 checktb disconnect                              # remove the saved connection
 ```
