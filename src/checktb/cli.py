@@ -43,7 +43,7 @@ def positive_int(value: str) -> int:
 
 
 def column_list(value: str) -> list[str]:
-    """Convert "a, b,a" to ["a", "b"]: trimmed, without duplicates, on order."""
+    """Convert "a, b,a" to ["a", "b"]: trimmed, without duplicates, in order."""
     names = [name.strip() for name in value.split(",")]
     if "" in names:
         raise argparse.ArgumentTypeError(f"empty column name in '{value}'")
