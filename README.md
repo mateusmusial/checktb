@@ -2,6 +2,7 @@
 
 <!--toc:start-->
 - [checktb](#checktb)
+  - [Installation](#installation)
   - [Usage](#usage)
   - [Passwords](#passwords)
   - [Development](#development)
@@ -13,6 +14,29 @@ For each column it shows the type, total rows, null count and percentage,
 distinct values and the most frequent values, plus type-specific stats
 (numbers, text and dates) and alerts for columns that are all null,
 constant or a possible key.
+
+## Installation
+
+Requires Python 3.13+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv tool install git+https://github.com/mateusmusial/checktb
+```
+
+SQLite works out of the box. For other databases, install the driver with `--with`:
+
+```bash
+uv tool install --with "psycopg[binary]" git+https://github.com/mateusmusial/checktb   # PostgreSQL
+```
+
+checktb is tested with SQLite and PostgreSQL. Other databases supported by
+[SQLAlchemy](https://docs.sqlalchemy.org/en/20/dialects/) may work with their
+driver (for example MySQL with `--with pymysql` and a `mysql+pymysql://` URL),
+but are not tested yet.
+
+To install a specific version, add the tag: `git+https://github.com/mateusmusial/checktb@v0.3.0`.
+
+To uninstall: `uv tool uninstall checktb`.
 
 ## Usage
 
