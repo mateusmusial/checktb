@@ -1,6 +1,6 @@
 import pytest
 
-from checktb.logic import get_column_alerts, parse_table_name
+from checktb.logic import find_unknown_columns, get_column_alerts, parse_table_name
 
 
 @pytest.mark.parametrize(
@@ -34,3 +34,16 @@ def test_parse_table_name_invalid(name):
 )
 def test_get_column_alerts(total_rows, null_count, distinct_count, expected):
     assert get_column_alerts(total_rows, null_count, distinct_count) == expected
+
+
+@pytest.mark.parametrize(
+    ("requested", "unknown"),
+    [
+        (["id", "city"], []),
+        (["id", "foo"], ["foo"]),
+        (["foo", "id", "bar"], ["foo", "bar"]),
+        (["ID"], ["ID"]),  # names are case-sensitive
+    ],
+)
+def test_find_unknown_columns(requested, unknown):
+    assert find_unknown_columns(requested, ["id", "name", "city"]) == unknown

@@ -210,11 +210,20 @@ def get_top_values(
 
 
 def profile_table(
-    engine: Engine, table_obj: Table, top: int = 5
+    engine: Engine,
+    table_obj: Table,
+    top: int = 5,
+    columns: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    """Profile the given columns, in the given order; all of them if None."""
     # PERF: one stats query per column; could be a single SELECT with all columns
+    if columns is None:
+        selected = list(table_obj.columns)
+    else:
+        selected = [table_obj.c[name] for name in columns]
+
     profiles = []
-    for col in table_obj.columns:
+    for col in selected:
         stats = get_column_stats(engine, table_obj, col.name)
         kind = get_column_kind(col)
 

@@ -150,6 +150,34 @@ def test_check_top_invalid_value(capsys, value, message):
     assert message in capsys.readouterr().err
 
 
+def test_check_selected_columns(connected_db, capsys):
+    exit_code = main(["check", "people", "--columns", "city, age"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Columns:    2" in out
+    assert out.index("city (") < out.index("age (")  # requested order
+    assert "signup_date" not in out
+
+
+def test_check_unknown_columns(connected_db, capsys):
+    exit_code = main(["check", "people", "--columns", "foo,city,bar"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "column(s) not found in 'people': foo, bar" in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("value", ["", "city,", "city,,age", " , "])
+def test_check_columns_empty_name(capsys, value):
+    with pytest.raises(SystemExit) as exc_info:
+        main(["check", "people", "--columns", value])
+
+    assert exc_info.value.code == 2
+    assert "empty column name" in capsys.readouterr().err
+
+
 # --- check and status: problems with the saved connection ---
 
 
@@ -294,3 +322,19 @@ def test_disconnect_config_file_not_removable(connected_db, monkeypatch, capsys)
     assert exit_code == 1
     assert "could not remove config file" in captured.err
     assert captured.out == ""
+
+
+# --- argument types ---
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("city", ["city"]),
+        ("city,age", ["city", "age"]),
+        (" city , age ", ["city", "age"]),
+        ("age,city,age", ["age", "city"]),  # duplicates removed, first kept
+    ],
+)
+def test_column_list(value, expected):
+    assert cli.column_list(value) == expected

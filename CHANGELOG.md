@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `--top N` option in `check`: number of most frequent values shown per column (default: 5).
+- `--columns COL1,COL2` option in `check`: profile only the given columns, in that order.
 
 ### Fixed
 
